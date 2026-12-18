@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "klayout-workflow-replay"
+version = "0.1.0"
+description = "Reproducible physical verification and layout regression workflows using KLayout"
+requires-python = ">=3.10"
+dependencies = ["klayout==0.30.14"]
+readme = "README.md"
+license = "GPL-3.0-or-later"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+klayout-workflow-replay = "klayout_workflow_replay.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "layout": "generated/candidate.gds",
+  "top_cell": "TOP",
+  "steps": [
+    {"name": "required layers", "type": "layers", "required": [[1, 0], [2, 0]]},
+    {"name": "resistor width", "type": "drc", "rule": "width", "layer": [1, 0], "minimum_um": 0.5},
+    {"name": "contact spacing", "type": "drc", "rule": "space", "layer": [2, 0], "minimum_um": 0.5},
+    {"name": "geometry regression", "type": "compare", "reference": "generated/reference.oas", "reference_top": "TOP", "layers": [[1, 0], [2, 0]]},
+    {"name": "resistor LVS", "type": "lvs", "resistor_layer": [1, 0], "contact_layer": [2, 0], "label_layer": [2, 1], "sheet_resistance_ohm": 10, "device_class": "RES", "schematic": "generated/reference.spi"}
+  ]
+}
