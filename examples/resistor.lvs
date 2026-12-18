@@ -1,0 +1,12 @@
+source($input, $top_cell)
+report_lvs($report)
+deep
+res = input(1, 0)
+contact = input(2, 0)
+labels_layer = labels(2, 1)
+extract_devices(RBA::DeviceExtractorResistor.new("RES", 10.0), {"R"=>res, "C"=>contact})
+connect(contact, contact)
+connect(contact, labels_layer)
+netlist.make_top_level_pins
+schematic($schematic)
+compare

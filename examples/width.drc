@@ -1,0 +1,3 @@
+source($input, $top_cell)
+report("Replay DRC", $report)
+input(1, 0).width(0.5.um).output("minimum_width", "Minimum resistor width")

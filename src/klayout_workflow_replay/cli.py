@@ -14,6 +14,8 @@ import time
 
 import klayout.db as db
 
+from .runsets import run_deck
+
 
 def positive_number(value):
     number = Decimal(str(value))
@@ -70,6 +72,7 @@ class Layout:
     def __init__(self, path, top):
         if path.suffix.lower() not in {".gds", ".gdsii", ".oas", ".oasis"}:
             raise ValueError(f"Unsupported layout format: {path.suffix}")
+        self.path = path
         self.layout = db.Layout()
         self.layout.read(str(path))
         self.top = self.layout.cell(top)
@@ -182,7 +185,7 @@ def run_lvs(layout, step, inputs):
     }
 
 
-def replay(workflow_path):
+def replay(workflow_path, klayout_bin=None):
     started = time.monotonic()
     inputs = Inputs(workflow_path.parent)
     workflow = json.loads(inputs.resolve(workflow_path.name).read_text())
@@ -211,6 +214,8 @@ def replay(workflow_path):
                 passed, details = compare_layout(layout, step, inputs)
             elif kind == "lvs":
                 passed, details = run_lvs(layout, step, inputs)
+            elif kind == "runset":
+                passed, details = run_deck(layout, step, inputs, klayout_bin)
             else:
                 raise ValueError(f"Unknown step type {kind!r}")
             status = "pass" if passed else "fail"
@@ -261,9 +266,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workflow", type=Path)
     parser.add_argument("--output", type=Path, default=Path("replay-report"))
+    parser.add_argument("--klayout-bin", type=Path, help="KLayout CLI for native runset steps")
     args = parser.parse_args(argv)
     try:
-        report = replay(args.workflow.resolve())
+        report = replay(args.workflow.resolve(), args.klayout_bin)
         write_reports(report, args.output)
     except (ValueError, KeyError, TypeError, OSError, RuntimeError, ArithmeticError) as exc:
         print(f"Replay error: {exc}", file=sys.stderr)

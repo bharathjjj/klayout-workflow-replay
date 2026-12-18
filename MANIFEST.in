@@ -1,0 +1,2 @@
+recursive-include examples *.py *.json *.drc *.lvs
+prune examples/generated

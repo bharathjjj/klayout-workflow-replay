@@ -1,8 +1,8 @@
 # klayout-workflow-replay
 
 Reproducible, JSON-driven physical verification and layout regression using
-KLayout's Python API. The first release is scoped to geometry checks and a
-simple resistor LVS workflow. It uses synthetic example data.
+KLayout's Python API and optional native DRC/LVS runsets. The included
+standalone examples use synthetic data.
 
 ## Install and run
 
@@ -37,6 +37,7 @@ micrometers and are rounded upward to an integer database unit.
 | `drc` | `layer`, `rule` (`width` or `space`), `minimum_um` | Edge-pair markers in DBU |
 | `compare` | `reference`, `reference_top`, `layers` | Per-layer polygon XOR area and count |
 | `lvs` | `resistor_layer`, `contact_layer`, `sheet_resistance_ohm`, `schematic` | KLayout netlist comparison |
+| `runset` | `mode` (`drc` or `lvs`), `deck`, and `schematic` for LVS | Native report marker or circuit-match summary |
 
 Every step also requires a unique `name` and `type`. For LVS, optionally set
 `label_layer` for terminal labels and `device_class` (default `RES`).
@@ -44,6 +45,26 @@ The schematic must be a self-contained SPICE netlist. The extracted resistor
 model uses KLayout's two-terminal resistor extractor
 and is intended for simple rectangular resistor shapes with contacts at
 each end. See [the example workflow](examples/workflow.json).
+
+## Native DRC and LVS decks
+
+With a KLayout command-line installation, run the supplied native decks:
+
+```sh
+klayout-workflow-replay examples/native-workflow.json --klayout-bin /path/to/klayout
+```
+
+The engine invokes the deck in batch mode, passing `input`, `top_cell`,
+`report`, and (for LVS) `schematic` through KLayout's `-rd` variables. A DRC
+deck must write a report database to `$report`. An LVS deck must write a
+compared LVS database using `report_lvs($report)`. LVS passes only when every
+circuit matches without extraction errors or warnings.
+
+Optional step fields are `variables` (additional scalar runtime variables),
+`dependencies` (additional deck, model, or include files to hash), and
+`timeout_seconds` (default 300). Run only trusted decks. Include all external
+files the deck reads in `dependencies` for reproducibility. The report captures
+the native CLI version, exit status through the check result, and process output.
 
 ## Reports and reproducibility
 
@@ -56,9 +77,10 @@ The geometry comparison uses merged recursive polygon regions on selected
 layers. Reference and candidate must have equal database units. Polygon
 XOR compares planar coverage and ignores hierarchy, text, properties and
 polygon fragmentation. DRC checks merged geometry for widths and spacing.
-Layer validation considers polygon area. The prototype supports an explicit
-resistor extraction model for LVS. Foundry PDK-specific device models,
-connectivity rules, signoff runsets and broad LVS extraction are future work.
+Layer validation considers polygon area. The built-in LVS step provides an
+explicit resistor extraction model. Production PDK device models and rule
+decks can be supplied through native runset steps and must be validated for the
+intended process and verification methodology.
 
 ## Development
 
@@ -69,7 +91,9 @@ python -m pip install build
 python -m build
 ```
 
-GitHub Actions runs tests on Linux and macOS. Version tags trigger a release
+GitHub Actions runs tests on Linux and macOS, including native deck integration
+tests on Linux. Set `KLAYOUT_CLI` to test against a particular executable locally.
+Version tags trigger a release
 workflow that builds source and wheel distributions and attaches them to
 a GitHub Release.
 

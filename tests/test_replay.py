@@ -1,8 +1,10 @@
 import csv
 import hashlib
 import json
+import os
 from pathlib import Path
 import runpy
+import shutil
 
 import klayout.db as db
 import pytest
@@ -142,3 +144,42 @@ def test_malformed_workflow_has_error_exit(tmp_path):
     workflow = tmp_path / "workflow.json"
     workflow.write_text("[]")
     assert main([str(workflow), "--output", str(tmp_path / "reports")]) == 2
+
+
+@pytest.fixture
+def native_example(example):
+    binary = os.environ.get("KLAYOUT_CLI") or shutil.which("klayout")
+    if not binary:
+        pytest.skip("Native KLayout command-line executable is unavailable")
+    source = Path(__file__).parents[1] / "examples"
+    for name in ("native-workflow.json", "width.drc", "resistor.lvs"):
+        (example.parent / name).write_bytes((source / name).read_bytes())
+    return example.parent / "native-workflow.json", binary
+
+
+def test_native_runset_pass(native_example):
+    workflow, binary = native_example
+    result = replay(workflow, binary)
+    assert result["passed"]
+    assert by_name(result, "native DRC")["details"]["marker_count"] == 0
+    assert by_name(result, "native LVS")["details"]["circuits"] == [
+        {"layout": "TOP", "schematic": "TOP", "status": "Match"}
+    ]
+
+
+def test_native_runset_detects_drc_and_lvs_failures(native_example):
+    workflow, binary = native_example
+    deck = workflow.parent / "width.drc"
+    deck.write_text(deck.read_text().replace("0.5.um", "2.0.um"))
+    (workflow.parent / "generated/reference.spi").write_text(
+        ".SUBCKT TOP A B\nR1 A B 100\n.ENDS TOP\n"
+    )
+    result = replay(workflow, binary)
+    assert by_name(result, "native DRC")["status"] == "fail"
+    assert by_name(result, "native LVS")["status"] == "fail"
+
+
+def test_runset_requires_valid_mode(example):
+    update(example, lambda data: data["steps"][0].update(type="runset", mode="other"))
+    result = replay(example)["results"][0]
+    assert result["status"] == "error"
